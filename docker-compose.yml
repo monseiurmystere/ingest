@@ -1,7 +1,7 @@
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: info-engine-postgres
+    container_name: ${POSTGRES_CONTAINER_NAME:-info-engine-postgres}
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-info_engine}

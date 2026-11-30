@@ -38,6 +38,9 @@ packages = ["src/info_engine"]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+markers = [
+    "postgres: Live PostgreSQL + pgvector integration tests (requires TEST_POSTGRES_URL)",
+]
 
 [tool.ruff]
 line-length = 100

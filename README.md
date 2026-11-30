@@ -19,7 +19,7 @@ The `info_engine` Python package (`src/info_engine/`) is the core runtime and li
 ### Prerequisites
 
 - **Python 3.11+** (or [`uv`](https://docs.astral.sh/uv/) — automatically detected and preferred if installed)
-- **Docker Compose** or **Podman Compose** for local PostgreSQL (`pgvector/pgvector:pg16`), *or* a managed PostgreSQL `DATABASE_URL`, *or* use the built-in `--sqlite` local fallback mode without containers.
+- **Docker** / **Docker Compose** or **Podman** / **Podman Compose** for local PostgreSQL (`pgvector/pgvector:pg16`), *or* a managed PostgreSQL `DATABASE_URL`, *or* use the built-in `--sqlite` local fallback mode without containers.
 
 ### Quickstart
 
@@ -29,6 +29,9 @@ The `info_engine` Python package (`src/info_engine/`) is the core runtime and li
 
 # Option B: No Docker/Podman available — initialize with SQLite fallback + tests
 ./scripts/init.sh --sqlite --check
+
+# Option C: Run an ephemeral end-to-end container test (spin up, migrate, test, tear down)
+./scripts/test-e2e.sh
 
 # Activate the virtual environment for interactive CLI usage
 source .venv/bin/activate
@@ -41,8 +44,9 @@ All scripts live in `scripts/` and can be executed from anywhere in the reposito
 | Script | Purpose | Common Usage |
 | :--- | :--- | :--- |
 | [`scripts/init.sh`](./scripts/init.sh) | One-command project bootstrap: copies `.env.example` → `.env` (if absent), creates `.venv` (using `uv` if installed, else `python3 -m venv` + `pip`), installs `info-engine` with `[dev]` dependencies, and optionally starts Postgres / runs migrations / runs checks. | `./scripts/init.sh --with-db --check`<br>`./scripts/init.sh --sqlite --check`<br>`./scripts/init.sh --skip-migrate` |
-| [`scripts/db.sh`](./scripts/db.sh) | Manages the PostgreSQL (`pgvector:pg16`) container (Docker or Podman Compose), Alembic schema migrations, and database health checks. | `./scripts/db.sh up`<br>`./scripts/db.sh migrate`<br>`./scripts/db.sh migrate --sqlite`<br>`./scripts/db.sh downgrade -1`<br>`./scripts/db.sh check --allow-fallback`<br>`./scripts/db.sh down` |
-| [`scripts/check.sh`](./scripts/check.sh) | Runs Ruff lint checks, Ruff formatting checks, and the full `pytest` test suite. | `./scripts/check.sh` |
+| [`scripts/db.sh`](./scripts/db.sh) | Manages the persistent local PostgreSQL (`pgvector:pg16`) container (Docker or Podman Compose), Alembic schema migrations, and database health checks. | `./scripts/db.sh up`<br>`./scripts/db.sh migrate`<br>`./scripts/db.sh migrate --sqlite`<br>`./scripts/db.sh downgrade -1`<br>`./scripts/db.sh check --allow-fallback`<br>`./scripts/db.sh down` |
+| [`scripts/check.sh`](./scripts/check.sh) | Fast offline verification: runs Ruff lint checks, Ruff formatting checks, and the `pytest` unit/SQLite suite. | `./scripts/check.sh` |
+| [`scripts/test-e2e.sh`](./scripts/test-e2e.sh) | Full ephemeral end-to-end container test: boots an isolated `pgvector/pgvector:pg16` container on an unused local port (auto-detecting `docker compose`, `podman compose`, `docker`, or `podman`), runs Alembic `upgrade` → `downgrade` → `upgrade`, verifies `info-engine db check`, runs Ruff + the full `pytest` suite (including live `@pytest.mark.postgres` `pgvector`/`tsvector`/partial-HNSW tests), and automatically tears down all containers, networks, and volumes on exit via `trap`. | `./scripts/test-e2e.sh`<br>`./scripts/test-e2e.sh --runtime podman`<br>`./scripts/test-e2e.sh --keep` |
 
 ### CLI Commands (`info-engine`)
 
@@ -77,8 +81,8 @@ Copy `.env.example` to `.env` (done automatically by `./scripts/init.sh`) and co
 
 - [src/info_engine/](./src/info_engine/) — Python package (`config.py`, `logging.py`, `cli.py`, `db/`, `providers/`).
 - [migrations/](./migrations/) & [alembic.ini](./alembic.ini) — Versioned Alembic migrations supporting PostgreSQL (`pgvector` + `tsvector`) and SQLite fallback.
-- [scripts/](./scripts/) — Project initialization (`init.sh`), database lifecycle (`db.sh`), and verification (`check.sh`) scripts.
-- [tests/](./tests/) — Automated test suite covering settings/redaction, Alembic round-trip migrations, transactions, providers, failover, and CLI commands.
+- [scripts/](./scripts/) — Project initialization (`init.sh`), database lifecycle (`db.sh`), fast checks (`check.sh`), and ephemeral container E2E testing (`test-e2e.sh`).
+- [tests/](./tests/) — Automated unit & live PostgreSQL (`pgvector` + `tsvector`) integration test suite.
 - [docker-compose.yml](./docker-compose.yml) — Local `pgvector/pgvector:pg16` PostgreSQL service with persistent volume and healthcheck.
 - [INTENT.md](./INTENT.md) — System vision, workflow goals, and confirmed v1 architectural decisions.
 - [plans/](./plans/README.md) — Overarching v1 implementation plan, system architecture, risk matrix, and phase-by-phase sub-plans:
